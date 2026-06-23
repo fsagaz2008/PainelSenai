@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Profissional de Monitoramento Industrial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #0f3460;
+        }
+
+        header h1 {
+            font-size: 36px;
+            margin-bottom: 5px;
+            color: #00d4ff;
+        }
+
+        header p {
+            font-size: 14px;
+            color: #a0a0a0;
+        }
+
+        .alerts-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 350px;
+        }
+
+        .alert {
+            background: #dc2626;
+            border-left: 4px solid #991b1b;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .modal-content {
+            background: #0f1419;
+            margin: 10% auto;
+            padding: 30px;
+            border: 2px solid #00d4ff;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 12px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #00d4ff;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            color: #00d4ff;
+        }
+
+        .close {
+            font-size: 28px;
+            cursor: pointer;
+            color: #00d4ff;
+        }
+
+        .modal-body p {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .repair-details {
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 3px solid #ff6b6b;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #00d4ff;
+            color: #0f1419;
+        }
+
+        .btn-primary:hover {
+            background: #00b8d4;
+        }
+
+        .btn-secondary {
+            background: #374151;
+            color: #fff;
+        }
+
+        .controls-panel {
+            background: #0f1419;
+            border: 1px solid #00d4ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .controls-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .global-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-control {
+            padding: 10px 20px;
+            font-size: 12px;
+            border: 2px solid #00d4ff;
+            background: #0f1419;
+            color: #00d4ff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-control:hover {
+            background: #00d4ff;
+            color: #0f1419;
+        }
+
+        .btn-control.active {
+            background: #00d4ff;
+            color: #0f1419;
+        }
+
+        .control-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .control-item {
+            background: #1a1a2e;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #374151;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+
+        .control-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #374151, #00d4ff);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            border: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #0f1419;
+            border: 1px solid #374151;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card.alert-state {
+            border-color: #dc2626;
+            background: rgba(220, 38, 38, 0.05);
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #374151;
+        }
+
+        .card-icon {
+            font-size: 30px;
+        }
+
+        .card-title h3 {
+            font-size: 16px;
+            color: #00d4ff;
+            margin-bottom: 4px;
+        }
+
+        .card-title p {
+            font-size: 12px;
+            color: #909090;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 180px;
+            margin-bottom: 16px;
+        }
+
+        .value-display {
+            background: #1a1a2e;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 12px;
+            border: 1px solid #374151;
+        }
+
+        .value-label {
+            font-size: 11px;
+            color: #909090;
+            margin-bottom: 4px;
+        }
+
+        .value-main {
+            font-size: 28px;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+
+        .value-unit {
+            font-size: 12px;
+            color: #909090;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .status-ok {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .status-critical {
+            background: rgba(220, 38, 38, 0.2);
+            color: #ff6b6b;
+        }
+
+        .level-bar {
+            width: 100%;
+            height: 30px;
+            background: #1a1a2e;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+            border: 1px solid #374151;
+        }
+
+        .level-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #10b981);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: #0f1419;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .flow-visualization {
+            width: 100%;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            margin: 10px 0;
+            border: 1px solid #374151;
+        }
+
+        .flow-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #00d4ff;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            animation: flow linear infinite;
+        }
+
+        @keyframes flow {
+            0% { left: -8px; opacity: 0; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { left: 100%; opacity: 0; }
+        }
+
+        .vibration-indicator {
+            width: 100%;
+            height: 60px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #374151;
+        }
+
+        .vibration-bar {
+            width: 8px;
+            background: linear-gradient(to top, #00d4ff, #10b981);
+            border-radius: 4px;
+            transition: height 0.1s ease;
+            min-height: 4px;
+        }
+
+        .card-footer {
+            display: none;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .card-footer.show {
+            display: flex;
+        }
+
+        .btn-small {
+            flex: 1;
+            padding: 8px;
+            font-size: 11px;
+            border: 1px solid #00d4ff;
+            background: #1a1a2e;
+            color: #00d4ff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-small.alert {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+
+        .btn-small.alert:hover {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            color: #909090;
+            margin-top: 40px;
+            padding-top: 20px;
+            font-size: 12px;
+        }
+
+        .mode-indicator {
+            background: #1a1a2e;
+            padding: 10px 15px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 20px;
+            border: 1px solid #374151;
+        }
+
+        .mode-indicator strong {
+            color: #00d4ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="alerts-container" id="alertsContainer"></div>
+
+    <div class="container">
+        <header>
+            <h1>⚙️ SISTEMA PROFISSIONAL DE MONITORAMENTO INDUSTRIAL</h1>
+            <p>Análise em tempo real com velocidade controlada</p>
+        </header>
+
+        <div class="controls-panel">
+            <div class="controls-title">⚙️ PAINEL DE CONTROLE</div>
+
+            <div class="mode-indicator">
+                Modo Atual: <strong id="modeDisplay">NORMAL</strong>
+            </div>
+
+            <div class="global-controls">
+                <button class="btn-control active" onclick="setMode('normal')">📊 Normal</button>
+                <button class="btn-control" onclick="setMode('degraded')">⚠️ Degradado</button>
+                <button class="btn-control" onclick="setMode('failure')">🔴 Falha</button>
+                <button class="btn-control" onclick="togglePause()">⏸ Pausar</button>
+            </div>
+
+            <h3 style="color: #00d4ff; margin-top: 20px; margin-bottom: 15px;">Ajuste dos Parâmetros Base</h3>
+
+            <div class="control-group">
+                <div class="control-item">
+                    <div class="control-label"><span>🌡️ Temperatura (°C)</span><span class="control-value" id="tempDisplay">45</span></div>
+                    <input type="range" min="20" max="80" value="45" oninput="setTemp(this.value)">
+                    <div style="font-size: 10px; color: #909090; margin-top: 8px;">Valor base do motor</div>
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>⚙️ RPM</span><span class="control-value" id="rpmDisplay">1450</span></div>
+                    <input type="range" min="0" max="2000" step="50" value="1450" oninput="setRpm(this.value)">
+                    <div style="font-size: 10px; color: #909090; margin-top: 8px;">Coloque em 0 para simular parada</div>
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>🔵 Pressão (bar)</span><span class="control-value" id="pressureDisplay">8.7</span></div>
+                    <input type="range" min="2" max="12" step="0.1" value="8.7" oninput="setPressure(this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>💧 Nível (%)</span><span class="control-value" id="levelDisplay">70</span></div>
+                    <input type="range" min="0" max="100" value="70" oninput="setLevel(this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>🌊 Vazão (L/min)</span><span class="control-value" id="flowDisplay">245</span></div>
+                    <input type="range" min="50" max="300" step="5" value="245" oninput="setFlow(this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>〰️ Vibração (mm/s)</span><span class="control-value" id="vibrationDisplay">2.3</span></div>
+                    <input type="range" min="0.5" max="8" step="0.1" value="2.3" oninput="setVibration(this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>⚡ Corrente (A)</span><span class="control-value" id="currentDisplay">12.4</span></div>
+                    <input type="range" min="5" max="20" step="0.1" value="12.4" oninput="setCurrent(this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="control-label"><span>📍 Posição (mm)</span><span class="control-value" id="positionDisplay">50</span></div>
+                    <input type="range" min="0" max="100" value="50" oninput="setPosition(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- TEMPERATURA -->
+            <div class="card" id="tempCard">
+                <div class="card-header">
+                    <div class="card-icon">🌡️</div>
+                    <div class="card-title">
+                        <h3>Temperatura</h3>
+                        <p>Motor A — Monitoramento Térmico</p>
+                    </div>
+                </div>
+                <div class="chart-container"><canvas id="tempChart"></canvas></div>
+                <div class="value-display">
+                    <div class="value-label">Leitura Digital</div>
+                    <div class="value-main" id="tempValue">45.0</div>
+                    <div class="value-unit">°C</div>
+                </div>
+                <div id="tempStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 100 Hz</div>
+                <div class="card-footer" id="tempFooter">
+                    <button class="btn-small alert" onclick="callRepair('Temperatura', 'Temperatura fora do range')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- VIBRAÇÃO -->
+            <div class="card" id="vibrationCard">
+                <div class="card-header">
+                    <div class="card-icon">〰️</div>
+                    <div class="card-title">
+                        <h3>Análise de Vibração</h3>
+                        <p>Rolamento — Detecção de Falhas</p>
+                    </div>
+                </div>
+                <div class="vibration-indicator" id="vibrationBars">
+                    <div class="vibration-bar"></div><div class="vibration-bar"></div><div class="vibration-bar"></div>
+                    <div class="vibration-bar"></div><div class="vibration-bar"></div><div class="vibration-bar"></div>
+                </div>
+                <div class="value-display">
+                    <div class="value-label">Amplitude RMS</div>
+                    <div class="value-main" id="vibrationValue">2.3</div>
+                    <div class="value-unit">mm/s</div>
+                </div>
+                <div id="vibrationStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 2000 Hz</div>
+                <div class="card-footer" id="vibrationFooter">
+                    <button class="btn-small alert" onclick="callRepair('Vibração', 'Vibração acima do normal')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- CORRENTE E TENSÃO -->
+            <div class="card" id="electricalCard">
+                <div class="card-header">
+                    <div class="card-icon">⚡</div>
+                    <div class="card-title">
+                        <h3>Corrente & Tensão</h3>
+                        <p>Motor — Consumo de Energia</p>
+                    </div>
+                </div>
+                <div class="chart-container"><canvas id="electricalChart"></canvas></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="value-display">
+                        <div class="value-label">Tensão</div>
+                        <div class="value-main" id="voltageValue">380</div>
+                        <div class="value-unit">V</div>
+                    </div>
+                    <div class="value-display">
+                        <div class="value-label">Corrente</div>
+                        <div class="value-main" id="currentValue">12.4</div>
+                        <div class="value-unit">A</div>
+                    </div>
+                </div>
+                <div id="electricalStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 1000 Hz</div>
+                <div class="card-footer" id="electricalFooter">
+                    <button class="btn-small alert" onclick="callRepair('Corrente & Tensão', 'Consumo elétrico fora do padrão')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- PRESSÃO -->
+            <div class="card" id="pressureCard">
+                <div class="card-header">
+                    <div class="card-icon">🔵</div>
+                    <div class="card-title">
+                        <h3>Pressão</h3>
+                        <p>Caldeira — Sistema Hidráulico</p>
+                    </div>
+                </div>
+                <div class="chart-container"><canvas id="pressureChart"></canvas></div>
+                <div class="value-display">
+                    <div class="value-label">Pressão Atual</div>
+                    <div class="value-main" id="pressureValue">8.7</div>
+                    <div class="value-unit">bar</div>
+                </div>
+                <div id="pressureStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 50 Hz</div>
+                <div class="card-footer" id="pressureFooter">
+                    <button class="btn-small alert" onclick="callRepair('Pressão', 'Pressão fora do range de segurança')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- NÍVEL -->
+            <div class="card" id="levelCard">
+                <div class="card-header">
+                    <div class="card-icon">💧</div>
+                    <div class="card-title">
+                        <h3>Nível de Fluidos</h3>
+                        <p>Tanque — Monitoramento de Líquido</p>
+                    </div>
+                </div>
+                <div class="value-display">
+                    <div class="value-label">Nível Atual</div>
+                    <div class="value-main" id="levelValue">70</div>
+                    <div class="value-unit">%</div>
+                </div>
+                <div class="level-bar"><div class="level-fill" id="levelFill" style="width: 70%;">70%</div></div>
+                <div id="levelStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 10 Hz</div>
+                <div class="card-footer" id="levelFooter">
+                    <button class="btn-small alert" onclick="callRepair('Nível', 'Nível de fluido crítico')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- RPM -->
+            <div class="card" id="rpmCard">
+                <div class="card-header">
+                    <div class="card-icon">⚙️</div>
+                    <div class="card-title">
+                        <h3>Rotação & Velocidade</h3>
+                        <p>Correia — RPM</p>
+                    </div>
+                </div>
+                <div class="chart-container"><canvas id="rpmChart"></canvas></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="value-display">
+                        <div class="value-label">RPM</div>
+                        <div class="value-main" id="rpmValue">1450</div>
+                        <div class="value-unit">rpm</div>
+                    </div>
+                    <div class="value-display">
+                        <div class="value-label">Velocidade</div>
+                        <div class="value-main" id="speedValue">28.5</div>
+                        <div class="value-unit">m/s</div>
+                    </div>
+                </div>
+                <div id="rpmStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 200 Hz</div>
+                <div class="card-footer" id="rpmFooter">
+                    <button class="btn-small alert" onclick="callRepair('Rotação & Velocidade', 'Rotação em ZERO - Correia parada')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- POSIÇÃO -->
+            <div class="card" id="positionCard">
+                <div class="card-header">
+                    <div class="card-icon">📍</div>
+                    <div class="card-title">
+                        <h3>Presença & Posicionamento</h3>
+                        <p>Sensor — Curso de Movimento</p>
+                    </div>
+                </div>
+                <div class="value-display">
+                    <div class="value-label">Posição</div>
+                    <div class="value-main" id="positionValue">50.0</div>
+                    <div class="value-unit">mm</div>
+                </div>
+                <div id="positionStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 500 Hz</div>
+                <div class="card-footer" id="positionFooter">
+                    <button class="btn-small alert" onclick="callRepair('Posição', 'Posição fora do curso normal')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+
+            <!-- VAZÃO -->
+            <div class="card" id="flowCard">
+                <div class="card-header">
+                    <div class="card-icon">🌊</div>
+                    <div class="card-title">
+                        <h3>Vazão de Fluidos</h3>
+                        <p>Bomba — Monitoramento de Fluxo</p>
+                    </div>
+                </div>
+                <div class="flow-visualization" id="flowViz">
+                    <div class="flow-particle" style="animation-duration: 2s; animation-delay: 0s;"></div>
+                    <div class="flow-particle" style="animation-duration: 2s; animation-delay: 0.4s;"></div>
+                    <div class="flow-particle" style="animation-duration: 2s; animation-delay: 0.8s;"></div>
+                    <div class="flow-particle" style="animation-duration: 2s; animation-delay: 1.2s;"></div>
+                </div>
+                <div class="value-display">
+                    <div class="value-label">Vazão Volumétrica</div>
+                    <div class="value-main" id="flowValue">245</div>
+                    <div class="value-unit">L/min</div>
+                </div>
+                <div id="flowStatus" class="status-badge status-ok">✓ Normal</div>
+                <div style="font-size: 10px; color: #909090; margin-top: 8px; text-align: center;">Amostragem: 100 Hz</div>
+                <div class="card-footer" id="flowFooter">
+                    <button class="btn-small alert" onclick="callRepair('Vazão', 'Vazão fora dos parâmetros')">📞 Chamar Reparos</button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 Sistema de monitoramento profissional com análise em tempo real de sinais analógicos.</p>
+        </footer>
+    </div>
+
+    <!-- Modal de Reparos -->
+    <div id="repairModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚠️ CHAMADO DE REPAROS</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p><strong>Problema Detectado:</strong> <span id="problemMsg"></span></p>
+                <div class="repair-details">
+                    <strong>Sensor:</strong> <span id="sensorMsg"></span><br>
+                    <strong>Prioridade:</strong> 🔴 CRÍTICA<br>
+                    <strong>Horário:</strong> <span id="modalTime">--:--:--</span><br>
+                    <strong>ID do Ticket:</strong> <span id="ticketId">#00000</span>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="submitRepair()">✓ Confirmar Envio</button>
+                <button class="btn btn-secondary" onclick="closeModal()">✗ Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let params = {
+            temp: 45, pressure: 8.7, rpm: 1450, level: 70,
+            flow: 245, vibration: 2.3, current: 12.4, position: 50
+        };
+
+        let currentMode = 'normal';
+        let charts = {};
+        let isRunning = true;
+        let updateCounter = 0;
+
+        function setTemp(v) { params.temp = parseFloat(v); document.getElementById('tempDisplay').textContent = v; }
+        function setRpm(v) { params.rpm = parseFloat(v); document.getElementById('rpmDisplay').textContent = v; }
+        function setPressure(v) { params.pressure = parseFloat(v); document.getElementById('pressureDisplay').textContent = v; }
+        function setLevel(v) { params.level = parseFloat(v); document.getElementById('levelDisplay').textContent = v; }
+        function setFlow(v) { params.flow = parseFloat(v); document.getElementById('flowDisplay').textContent = v; updateFlowSpeed(); }
+        function setVibration(v) { params.vibration = parseFloat(v); document.getElementById('vibrationDisplay').textContent = v; }
+        function setCurrent(v) { params.current = parseFloat(v); document.getElementById('currentDisplay').textContent = v; }
+        function setPosition(v) { params.position = parseFloat(v); document.getElementById('positionDisplay').textContent = v; }
+
+        function setMode(mode) {
+            currentMode = mode;
+            let displayText = mode === 'normal' ? 'NORMAL' : mode === 'degraded' ? 'DEGRADADO' : 'FALHA';
+            document.getElementById('modeDisplay').textContent = displayText;
+            
+            let indicator = document.querySelector('.mode-indicator');
+            if (mode === 'normal') {
+                indicator.style.borderColor = '#10b981';
+                document.querySelector('.mode-indicator strong').style.color = '#10b981';
+            } else if (mode === 'degraded') {
+                indicator.style.borderColor = '#f59e0b';
+                document.querySelector('.mode-indicator strong').style.color = '#f59e0b';
+            } else {
+                indicator.style.borderColor = '#ff6b6b';
+                document.querySelector('.mode-indicator strong').style.color = '#ff6b6b';
+            }
+
+            document.querySelectorAll('.btn-control').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function togglePause() {
+            isRunning = !isRunning;
+            event.target.style.background = isRunning ? '#0f1419' : '#dc2626';
+            event.target.style.color = isRunning ? '#00d4ff' : 'white';
+        }
+
+        function callRepair(sensor, problema) {
+            document.getElementById('modalTime').textContent = new Date().toLocaleTimeString('pt-BR');
+            document.getElementById('ticketId').textContent = '#' + Math.floor(Math.random() * 100000);
+            document.getElementById('sensorMsg').textContent = sensor;
+            document.getElementById('problemMsg').textContent = problema;
+            document.getElementById('repairModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('repairModal').style.display = 'none';
+        }
+
+        function submitRepair() {
+            showAlert('✓ Chamado ' + document.getElementById('ticketId').textContent + ' enviado com sucesso!');
+            closeModal();
+        }
+
+        function showAlert(msg) {
+            const container = document.getElementById('alertsContainer');
+            const alert = document.createElement('div');
+            alert.className = 'alert';
+            alert.innerHTML = `<div class="alert-title">🚨 ALERTA</div><div style="font-size: 12px; color: #fce7f3;">${msg}</div>`;
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 4000);
+        }
+
+        function initCharts() {
+            const createChart = (canvasId, color) => {
+                const ctx = document.getElementById(canvasId).getContext('2d');
+                return new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array(50).fill(0).map((_, i) => i),
+                        datasets: [{
+                            data: Array(50).fill(0),
+                            borderColor: color,
+                            backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.1)'),
+                            borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0, borderDash: [4, 4]
+                        }, {
+                            data: Array(50).fill(null),
+                            pointRadius: 4, pointBackgroundColor: '#ff6b6b', showLine: false
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { 
+                            y: { ticks: { display: false }, grid: { color: '#1a1a2e' } }, 
+                            x: { ticks: { display: false }, grid: { color: '#1a1a2e' } } 
+                        }
+                    }
+                });
+            };
+
+            charts.temp = createChart('tempChart', 'rgb(220, 38, 38)');
+            charts.electrical = createChart('electricalChart', 'rgb(249, 115, 22)');
+            charts.pressure = createChart('pressureChart', 'rgb(3, 105, 161)');
+            charts.rpm = createChart('rpmChart', 'rgb(124, 58, 237)');
+        }
+
+        function updateValues() {
+            let noise = currentMode === 'normal' ? 1 : currentMode === 'degraded' ? 1.5 : 2;
+
+            let temp = params.temp + (Math.random() - 0.5) * 3 * noise;
+            document.getElementById('tempValue').textContent = temp.toFixed(1);
+            updateChart(charts.temp, 0, temp);
+            updateStatus('tempStatus', 'tempCard', temp, 30, 60);
+
+            let vibration = params.vibration + (Math.random() - 0.5) * 1.5 * noise;
+            document.getElementById('vibrationValue').textContent = vibration.toFixed(1);
+            updateVibrationBars();
+            updateStatus('vibrationStatus', 'vibrationCard', vibration, 0.5, 5);
+
+            let voltage = 380 + (Math.random() - 0.5) * 10 * noise;
+            let current = params.current + (Math.random() - 0.5) * 1.5 * noise;
+            document.getElementById('voltageValue').textContent = voltage.toFixed(0);
+            document.getElementById('currentValue').textContent = current.toFixed(1);
+            updateChart(charts.electrical, 0, voltage);
+            updateChart(charts.electrical, 1, current);
+            updateStatus('electricalStatus', 'electricalCard', current, 8, 16);
+
+            let pressure = params.pressure + (Math.random() - 0.5) * 1 * noise;
+            document.getElementById('pressureValue').textContent = pressure.toFixed(1);
+            updateChart(charts.pressure, 0, pressure);
+            updateStatus('pressureStatus', 'pressureCard', pressure, 5, 10);
+
+            let level = params.level + (Math.random() - 0.5) * 8 * noise;
+            level = Math.max(0, Math.min(100, level));
+            document.getElementById('levelValue').textContent = Math.round(level);
+            document.getElementById('levelFill').style.width = Math.round(level) + '%';
+            document.getElementById('levelFill').textContent = Math.round(level) + '%';
+            updateStatus('levelStatus', 'levelCard', level, 20, 95);
+
+            let rpm = params.rpm === 0 ? 0 : params.rpm + (Math.random() - 0.5) * 40 * noise;
+            let speed = (rpm * 0.0196).toFixed(1);
+            document.getElementById('rpmValue').textContent = Math.round(rpm);
+            document.getElementById('speedValue').textContent = speed;
+            updateChart(charts.rpm, 0, rpm);
+            updateStatus('rpmStatus', 'rpmCard', rpm === 0 ? 0 : rpm, 500, 2000);
+
+            let position = params.position + (Math.random() - 0.5) * 10 * noise;
+            position = Math.max(0, Math.min(100, position));
+            document.getElementById('positionValue').textContent = position.toFixed(1);
+            updateStatus('positionStatus', 'positionCard', position, 10, 90);
+
+            let flow = params.flow + (Math.random() - 0.5) * 20 * noise;
+            flow = Math.max(0, Math.min(300, flow));
+            document.getElementById('flowValue').textContent = Math.round(flow);
+            updateStatus('flowStatus', 'flowCard', flow, 100, 300);
+        }
+
+        function updateChart(chart, idx, val) {
+            if (!chart || !chart.data.datasets[idx]) return;
+            chart.data.datasets[idx].data.shift();
+            chart.data.datasets[idx].data.push(val);
+            chart.data.datasets[1].data.shift();
+            chart.data.datasets[1].data.push(updateCounter % 5 === 0 ? val : null);
+            chart.update('none');
+        }
+
+        function updateStatus(id, cardId, val, min, max) {
+            const el = document.getElementById(id);
+            const card = document.getElementById(cardId);
+            const footer = document.getElementById(cardId.replace('Card', 'Footer'));
+            
+            if (val < min) {
+                el.textContent = '⬇ Abaixo';
+                el.className = 'status-badge status-warning';
+                card.classList.add('alert-state');
+                footer.classList.add('show');
+            } else if (val > max) {
+                el.textContent = '⬆ Acima';
+                el.className = 'status-badge status-critical';
+                card.classList.add('alert-state');
+                footer.classList.add('show');
+            } else {
+                el.textContent = '✓ Normal';
+                el.className = 'status-badge status-ok';
+                card.classList.remove('alert-state');
+                footer.classList.remove('show');
+            }
+        }
+
+        function updateVibrationBars() {
+            document.querySelectorAll('.vibration-bar').forEach(bar => {
+                bar.style.height = (Math.random() * 70 + 15) + '%';
+            });
+        }
+
+        function updateFlowSpeed() {
+            const speed = (300 - params.flow) / 300 + 0.5;
+            document.querySelectorAll('.flow-particle').forEach(p => {
+                p.style.animationDuration = (speed * 3) + 's';
+            });
+        }
+
+        setInterval(() => {
+            if (isRunning) {
+                updateCounter++;
+                updateValues();
+            }
+        }, 500);
+
+        window.addEventListener('load', () => {
+            initCharts();
+            updateValues();
+        });
+
+        window.onclick = (e) => {
+            const modal = document.getElementById('repairModal');
+            if (e.target === modal) modal.style.display = 'none';
+        };
+    </script>
+</body>
+</html>
